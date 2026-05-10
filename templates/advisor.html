@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Decision Advisor · UBA Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Outfit:wght@300;400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg2: #0c1220;
+      --bg3: #111926;
+      --surface: #141e30;
+      --surface2: #1a2740;
+      --border: rgba(0, 212, 255, 0.12);
+      --border2: rgba(0, 212, 255, 0.25);
+      --cyan: #00d4ff;
+      --cyan-dim: rgba(0, 212, 255, 0.15);
+      --cyan-glow: 0 0 20px rgba(0, 212, 255, 0.35);
+      --amber: #ffb800;
+      --amber-dim: rgba(255, 184, 0, 0.12);
+      --green: #00e5a0;
+      --red: #ff4d6d;
+      --purple: #b48aff;
+      --text: #d4e4f7;
+      --text-muted: #6d89aa;
+      --text-dim: #3a5070;
+      --font-ui: 'Outfit', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+      --font-display: 'Syne', sans-serif;
+      --radius: 10px;
+      --radius-lg: 16px;
+      --transition: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-ui);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(7,11,20,0.88);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      text-decoration: none;
+    }
+    .nav-logo {
+      width: 34px; height: 34px;
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+    .nav-title {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      letter-spacing: 0.04em;
+      color: #fff;
+    }
+    .nav-links { display: flex; gap: 0.25rem; align-items: center; }
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.85rem;
+      padding: 0.4rem 0.9rem;
+      border-radius: 6px;
+      transition: var(--transition);
+    }
+    .nav-links a:hover { color: var(--cyan); background: var(--cyan-dim); }
+    .nav-links a.active { color: var(--cyan); background: var(--cyan-dim); }
+
+    .page-wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 2.5rem 2rem 4rem;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 2.5rem;
+      gap: 1rem;
+    }
+    .page-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--cyan);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 0.6rem;
+    }
+    .page-tag::before {
+      content: '';
+      width: 6px; height: 6px;
+      background: var(--cyan);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .page-title {
+      font-family: var(--font-display);
+      font-size: 2.1rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+    }
+    .page-title span { color: var(--cyan); }
+    .page-subtitle {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+      max-width: 480px;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 1.5rem;
+      align-items: start;
+    }
+    @media (max-width: 1080px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .input-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.75rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .input-panel::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--cyan));
+      background-size: 200% 100%;
+      animation: shimmer 3s linear infinite;
+    }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .input-label {
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      color: var(--cyan);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    textarea {
+      width: 100%;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 0.95rem;
+      line-height: 1.65;
+      padding: 1rem 1.25rem;
+      resize: vertical;
+      min-height: 130px;
+      outline: none;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+    textarea:focus {
+      border-color: var(--border2);
+      box-shadow: var(--cyan-glow), inset 0 0 0 1px rgba(0,212,255,0.08);
+    }
+    .input-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-top: 1.1rem;
+    }
+    .btn-analyze {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.5rem;
+      background: linear-gradient(135deg, var(--cyan), #0099bb);
+      color: #000;
+      font-family: var(--font-ui);
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .btn-analyze:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px rgba(0,212,255,0.4);
+    }
+    .btn-secondary {
+      padding: 0.75rem 1.1rem;
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .btn-secondary:hover { border-color: var(--border2); color: var(--text); background: var(--bg2); }
+    .btn-danger {
+      padding: 0.75rem 1.1rem;
+      background: transparent;
+      color: var(--red);
+      border: 1px solid rgba(255, 77, 109, 0.25);
+      border-radius: var(--radius);
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .btn-danger:hover { background: rgba(255,77,109,0.08); border-color: rgba(255,77,109,0.5); }
+
+    .presets {
+      margin-top: 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .preset-chip {
+      font-size: 0.72rem;
+      padding: 0.3rem 0.75rem;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .preset-chip:hover { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-dim); }
+
+    .sentiment-bar-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      flex-wrap: wrap;
+    }
+    .sent-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+    }
+    .sent-dot.positive { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .sent-dot.neutral { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .sent-dot.negative { background: var(--red); box-shadow: 0 0 8px var(--red); }
+    .sent-main { font-size: 1.15rem; font-weight: 700; color: #fff; }
+
+    .domains-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1.1rem;
+      margin-top: 1.5rem;
+    }
+    .domain-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      transition: border-color var(--transition), transform var(--transition);
+      animation: cardIn 0.4s ease both;
+    }
+    .domain-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+    @keyframes cardIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    .domain-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 1rem 1.25rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .domain-icon {
+      font-size: 1.4rem;
+      width: 40px; height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg2);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .domain-name { font-weight: 600; font-size: 0.9rem; color: #fff; }
+    .domain-badge {
+      margin-left: auto;
+      font-size: 0.68rem;
+      font-family: var(--font-mono);
+      padding: 0.2rem 0.55rem;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .badge-high { background: rgba(255,77,109,0.15); color: var(--red); border: 1px solid rgba(255,77,109,0.25); }
+    .badge-moderate { background: rgba(255,184,0,0.12); color: var(--amber); border: 1px solid rgba(255,184,0,0.25); }
+    .badge-low { background: rgba(0,229,160,0.1); color: var(--green); border: 1px solid rgba(0,229,160,0.2); }
+    .domain-body { padding: 1.1rem 1.25rem; }
+    .kw-row { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.85rem; }
+    .kw-tag {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      padding: 0.15rem 0.5rem;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      color: var(--text-dim);
+    }
+    .advice-list { list-style: none; margin-bottom: 0.85rem; }
+    .advice-list li {
+      font-size: 0.855rem;
+      color: var(--text);
+      line-height: 1.6;
+      padding: 0.5rem 0 0.5rem 1.1rem;
+      position: relative;
+      border-bottom: 1px solid rgba(255,255,255,0.03);
+    }
+    .advice-list li::before {
+      content: '›';
+      position: absolute;
+      left: 0;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+    .insight-box {
+      background: linear-gradient(135deg, rgba(0,212,255,0.06), rgba(180,138,255,0.06));
+      border: 1px solid rgba(0,212,255,0.15);
+      border-radius: 8px;
+      padding: 0.7rem 0.9rem;
+      margin-bottom: 0.85rem;
+      font-size: 0.8rem;
+      color: #b8d4f0;
+      line-height: 1.55;
+    }
+    .action-list { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.85rem; }
+    .action-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.55rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .action-check {
+      width: 16px; height: 16px;
+      border: 1px solid var(--border2);
+      border-radius: 3px;
+      flex-shrink: 0;
+      margin-top: 1px;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+    }
+    .action-item.checked .action-check { background: var(--cyan); border-color: var(--cyan); color: #000; }
+    .action-item.checked span { text-decoration: line-through; color: var(--text-dim); }
+    .xai-toggle {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.72rem;
+      font-family: var(--font-mono);
+      color: var(--text-dim);
+      cursor: pointer;
+    }
+    .xai-toggle:hover { color: var(--cyan); }
+    .xai-text { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.4rem; display: none; line-height: 1.5; }
+
+    .predictions-section { margin-top: 1.25rem; }
+    .pred-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      margin-bottom: 0.75rem;
+    }
+    .pred-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.85rem 1.1rem;
+      background: linear-gradient(90deg, rgba(255,184,0,0.06), transparent);
+      border-bottom: 1px solid var(--border);
+    }
+    .pred-title { font-size: 0.88rem; color: var(--text); font-weight: 500; }
+    .pred-conf {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--amber);
+    }
+    .pred-body { padding: 0.8rem 1.1rem; font-size: 0.83rem; color: var(--text-muted); line-height: 1.6; }
+    .pred-rec {
+      margin-top: 0.45rem;
+      color: var(--text);
+      padding: 0.55rem 0.8rem;
+      background: var(--bg2);
+      border-radius: 6px;
+      border-left: 2px solid var(--amber);
+      font-size: 0.82rem;
+    }
+    .state-banner {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.85rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .sidebar { display: flex; flex-direction: column; gap: 1.25rem; }
+    .memory-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+    }
+    .mem-profile-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+      margin-top: 0.85rem;
+    }
+    .mem-stat {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 0.75rem;
+    }
+    .mem-stat-val {
+      font-family: var(--font-mono);
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+    .mem-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.75rem; }
+    .mem-tag {
+      font-size: 0.65rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 3px;
+      background: rgba(180,138,255,0.1);
+      color: var(--purple);
+      border: 1px solid rgba(180,138,255,0.2);
+      font-family: var(--font-mono);
+    }
+    .timeline { margin-top: 0.9rem; }
+    .timeline-item {
+      display: flex;
+      gap: 0.75rem;
+      padding: 0.5rem 0;
+      position: relative;
+    }
+    .tl-dot {
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      border: 2px solid;
+      flex-shrink: 0;
+    }
+    .tl-dot.positive { border-color: var(--green); background: rgba(0,229,160,0.1); }
+    .tl-dot.negative { border-color: var(--red); background: rgba(255,77,109,0.1); }
+    .tl-dot.neutral { border-color: var(--amber); background: rgba(255,184,0,0.1); }
+
+    .xai-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+    }
+
+    .empty-state { text-align: center; padding: 3.5rem 1rem; color: var(--text-dim); }
+    .loading-overlay { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem; gap: 1rem; }
+    .loading-ring {
+      width: 48px; height: 48px;
+      border: 3px solid var(--border);
+      border-top-color: var(--cyan);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .hidden { display: none !important; }
+    .divider { height: 1px; background: var(--border); margin: 0.75rem 0; }
+    .text-muted { color: var(--text-muted); }
+    .text-sm { font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="/" class="nav-brand">
+    <div class="nav-logo">🧠</div>
+    <span class="nav-title">UBA Platform</span>
+  </a>
+  <div class="nav-links">
+    <a href="/">Home</a>
+    <a href="/sentiment">Sentiment</a>
+    <a href="/emotion">Emotion</a>
+    <a href="/advisor" class="active">Advisor</a>
+  </div>
+</nav>
+
+<div class="page-wrapper">
+  <div class="page-header">
+    <div>
+      <div class="page-tag">AI Decision Advisor</div>
+      <h1 class="page-title">Cognitive <span>Command</span> Center</h1>
+      <p class="page-subtitle">Multi-domain intelligence: Finance · Health · Learning · Productivity. Memory-aware, bias-audited, explainable.</p>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div>
+      <div class="input-panel">
+        <div class="input-label">Input · Text Analysis</div>
+        <textarea id="advisorInput" placeholder="Describe your situation, thoughts, or challenges — the advisor will analyze your text and provide personalized, domain-specific guidance across Finance, Health, Learning, and Productivity..." rows="5"></textarea>
+        <div class="input-actions">
+          <button class="btn-analyze" id="analyzeBtn" onclick="runAnalysis()">⚡ Analyze &amp; Advise</button>
+          <button class="btn-secondary" onclick="clearInput()">Clear</button>
+          <button class="btn-danger" onclick="resetMemory()">↺ Reset Memory</button>
+        </div>
+        <div class="presets">
+          <span style="font-size:0.7rem; color:var(--text-dim);">Presets:</span>
+          <span class="preset-chip" onclick="fillPreset('finance')">💰 Finance stress</span>
+          <span class="preset-chip" onclick="fillPreset('health')">🏥 Health anxiety</span>
+          <span class="preset-chip" onclick="fillPreset('learning')">📚 Learning struggle</span>
+          <span class="preset-chip" onclick="fillPreset('productivity')">⚡ Productivity overload</span>
+        </div>
+      </div>
+
+      <div id="resultsArea">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">🎯</div>
+          <div class="empty-title">No analysis yet</div>
+          <div class="empty-sub">Enter text above and click Analyze &amp; Advise to get started</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="memory-card" id="memoryCard">
+        <div class="section-header" style="display:flex; justify-content:space-between; margin-bottom:12px;">
+          <span style="font-size:0.72rem; font-family:var(--font-mono); color:var(--cyan);">🧬 Session Memory</span>
+          <span id="memCount" style="font-size:0.7rem; color:var(--text-dim);">0 analyses</span>
+        </div>
+        <div class="mem-profile-grid" id="memProfileGrid">
+          <div class="mem-stat"><div class="mem-stat-val" id="memMood">—</div><div style="font-size:0.68rem; color:var(--text-dim);">Dominant Mood</div></div>
+          <div class="mem-stat"><div class="mem-stat-val" id="memPosRatio">—</div><div style="font-size:0.68rem; color:var(--text-dim);">Positivity</div></div>
+          <div class="mem-stat"><div class="mem-stat-val" id="memTotal">0</div><div style="font-size:0.68rem; color:var(--text-dim);">Total Runs</div></div>
+          <div class="mem-stat"><div class="mem-stat-val" id="memState">Stable</div><div style="font-size:0.68rem; color:var(--text-dim);">State</div></div>
+        </div>
+        <div class="mem-tags" id="memEmotions"></div>
+        <div class="divider"></div>
+        <div class="timeline" id="memTimeline">
+          <div class="text-sm text-muted" style="text-align:center; padding:1rem 0;">No history yet</div>
+        </div>
+      </div>
+
+      <div class="xai-card" id="xaiCard">
+        <div class="section-header"><span style="font-size:0.72rem; font-family:var(--font-mono); color:var(--cyan);">🔍 Transparency & Bias Audit</span></div>
+        <div id="xaiFlags"><div class="text-sm text-muted" style="text-align:center; padding:0.75rem 0;">Run analysis to see bias audit</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const PRESETS = {
+  finance: "I've been really stressed about my finances lately. I have a lot of debt from my credit cards and I'm struggling to afford my monthly bills. My salary barely covers my expenses and I'm worried about my mortgage payment next month.",
+  health: "I've been feeling completely exhausted and anxious for the past few weeks. I'm not sleeping well due to insomnia and I feel overwhelmed most of the time. I think I need to work on my mental health but I don't know where to start.",
+  learning: "I'm really confused about this new course I'm taking. It's difficult to understand the concepts and I'm afraid I might fail the exam. I've been studying hard but I feel like nothing is sticking.",
+  productivity: "I have so many tasks and deadlines piling up. I feel overwhelmed with work, meetings, and emails. I keep procrastinating because I don't know where to start."
+};
+
+const inp = document.getElementById('advisorInput');
+
+function fillPreset(key) {
+  inp.value = PRESETS[key];
+  inp.focus();
+}
+
+function clearInput() {
+  inp.value = '';
+  document.getElementById('resultsArea').innerHTML = `<div class="empty-state"><div class="empty-icon">🎯</div><div class="empty-title">No analysis yet</div><div class="empty-sub">Enter text above and click Analyze &amp; Advise to get started</div></div>`;
+}
+
+async function runAnalysis() {
+  const text = inp.value.trim();
+  if (!text) { inp.focus(); return; }
+
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Analyzing...';
+
+  document.getElementById('resultsArea').innerHTML = `<div class="loading-overlay"><div class="loading-ring"></div><div class="loading-txt">Processing domains...</div></div>`;
+
+  try {
+    const res = await fetch('/api/advisor', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+    if (!res.ok) throw new Error(`Server error ${res.status}`);
+    const data = await res.json();
+    renderResults(data);
+    await refreshMemory();
+  } catch (err) {
+    document.getElementById('resultsArea').innerHTML = `<div class="error-box" style="background:rgba(255,77,109,0.07); border:1px solid rgba(255,77,109,0.25); border-radius:10px; padding:1rem; color:var(--red);">⚠ Analysis failed: ${err.message}</div>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '⚡ Analyze & Advise';
+  }
+}
+
+function renderResults(data) {
+  const analysis = data.analysis || {};
+  const advisor = data.advisor || {};
+  const domains = advisor.domains || {};
+  const preds = advisor.predictions || {};
+  const bias = advisor.bias_audit || {};
+
+  renderXAI(bias);
+
+  let html = '';
+
+  // Sentiment summary
+  const overall = analysis.overall || 'Neutral';
+  const dotClass = overall === 'Positive' ? 'positive' : overall === 'Negative' ? 'negative' : 'neutral';
+  html += `<div class="sentiment-bar-card">
+    <div><div class="sent-badge"><div class="sent-dot ${dotClass}"></div></div><div class="sent-main">${overall}</div><div class="text-muted text-sm">Sentiment</div></div>
+    <div><div class="text-muted text-sm">Top Emotion: ${analysis.top_emotion || '—'}</div><div class="text-muted text-sm">Intent: ${analysis.intent?.primary || 'General'}</div></div>
+  </div>`;
+
+  // Domain cards
+  const domainKeys = Object.keys(domains);
+  if (domainKeys.length > 0) {
+    html += `<div class="domains-grid">`;
+    domainKeys.forEach((key) => {
+      const d = domains[key];
+      const level = d.stress_level || d.urgency || d.urgency_level || 'Low';
+      const levelLow = level.toLowerCase();
+      const kws = (d.keywords_detected || []).slice(0,5);
+      const advice = (d.advice || []);
+      const actions = (d.action_items || []);
+      const insight = (d.personalized_insight || [])[0] || '';
+      html += `<div class="domain-card">
+        <div class="domain-header"><div class="domain-icon">${d.icon || '🎯'}</div><div><div class="domain-name">${d.domain || ''}</div></div><div class="domain-badge badge-${levelLow}">${level}</div></div>
+        <div class="domain-body">
+          <div class="kw-row">${kws.map(k => `<span class="kw-tag">${k}</span>`).join('')}</div>
+          <ul class="advice-list">${advice.map(a => `<li>${escapeHtml(a)}</li>`).join('')}</ul>
+          ${insight ? `<div class="insight-box"><strong>💡 Personalized:</strong> ${escapeHtml(insight)}</div>` : ''}
+          <div class="action-list">${actions.map((a, i) => `<div class="action-item" onclick="this.classList.toggle('checked')"><div class="action-check">✓</div><span>${escapeHtml(a)}</span></div>`).join('')}</div>
+          ${d.explainability ? `<div class="xai-toggle" onclick="toggleXAI(this)">▸ Explainability<div class="xai-text">${escapeHtml(d.explainability)}</div></div>` : ''}
+        </div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  // Predictions
+  const predList = preds.predictions || [];
+  if (predList.length > 0) {
+    html += `<div class="predictions-section"><div class="state-banner"><div><div class="text-muted text-sm">Overall State</div><div>${preds.overall_state || 'Stable'}</div></div><div class="text-muted text-sm">${preds.total_signals || 0} signals</div></div>`;
+    predList.forEach(p => {
+      html += `<div class="pred-card"><div class="pred-header"><div class="pred-title">🔮 ${escapeHtml(p.prediction || '')}</div><div class="pred-conf">${p.confidence || 0}%</div></div><div class="pred-body"><div class="pred-rec">${escapeHtml(p.recommendation || '')}</div></div></div>`;
+    });
+    html += `</div>`;
+  }
+
+  if (domainKeys.length === 0 && predList.length === 0) {
+    html = `<div class="empty-state"><div class="empty-icon">🤔</div><div class="empty-title">No relevant domains detected</div><div class="empty-sub">Try describing a specific situation in finance, health, learning, or productivity</div></div>`;
+  }
+
+  document.getElementById('resultsArea').innerHTML = html;
+}
+
+function renderXAI(bias) {
+  const flags = bias.bias_flags || [];
+  const mits = bias.mitigations || [];
+  let html = '';
+  if (flags.length === 0) {
+    html = `<div style="padding:0.5rem 0; color:var(--green);">✓ No bias flags detected</div>`;
+  } else {
+    flags.forEach((f, i) => {
+      html += `<div style="margin-bottom:0.75rem; font-size:0.8rem;"><span style="color:var(--amber);">⚠</span> ${escapeHtml(f)}${mits[i] ? `<br><span style="color:var(--green); font-size:0.7rem;">→ ${escapeHtml(mits[i])}</span>` : ''}</div>`;
+    });
+  }
+  if (bias.transparency_note) html += `<div class="divider"></div><div style="font-size:0.75rem; color:var(--text-dim);">🔒 ${escapeHtml(bias.transparency_note)}</div>`;
+  document.getElementById('xaiFlags').innerHTML = html;
+}
+
+async function refreshMemory() {
+  try {
+    const res = await fetch('/api/memory');
+    if (!res.ok) return;
+    const data = await res.json();
+    const profile = data.profile || {};
+    const count = data.history_count || 0;
+    const recent = data.recent || [];
+    document.getElementById('memCount').textContent = `${count} analyses`;
+    document.getElementById('memTotal').textContent = profile.total_analyses || count;
+    const mood = profile.dominant_mood || '—';
+    document.getElementById('memMood').textContent = mood;
+    const posRatio = profile.positivity_ratio != null ? `${Math.round(profile.positivity_ratio * 100)}%` : '—';
+    document.getElementById('memPosRatio').textContent = posRatio;
+    const emotions = profile.frequent_emotions || [];
+    document.getElementById('memEmotions').innerHTML = emotions.map(e => `<span class="mem-tag">${e}</span>`).join('');
+    if (recent.length === 0) {
+      document.getElementById('memTimeline').innerHTML = '<div class="text-sm text-muted" style="text-align:center; padding:1rem 0;">No history yet</div>';
+    } else {
+      document.getElementById('memTimeline').innerHTML = [...recent].reverse().slice(0,5).map(h => {
+        const sent = (h.sentiment || 'Neutral').toLowerCase();
+        const time = h.ts ? new Date(h.ts).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '';
+        const doms = (h.domains || []).join(', ');
+        return `<div class="timeline-item"><div class="tl-dot ${sent}"></div><div class="tl-content"><div class="tl-time">${time}</div><div class="tl-sent">${h.sentiment || 'Neutral'} · ${h.emotion || '—'}</div><div class="tl-meta text-muted text-sm">${doms || 'No domains'}</div></div></div>`;
+      }).join('');
+    }
+  } catch(e) {}
+}
+
+async function resetMemory() {
+  if (!confirm('Reset session memory? This clears all history and profile data.')) return;
+  try {
+    await fetch('/api/memory/reset', { method: 'POST' });
+    document.getElementById('memMood').textContent = '—';
+    document.getElementById('memPosRatio').textContent = '—';
+    document.getElementById('memTotal').textContent = '0';
+    document.getElementById('memEmotions').innerHTML = '';
+    document.getElementById('memTimeline').innerHTML = '<div class="text-sm text-muted" style="text-align:center; padding:1rem 0;">No history yet</div>';
+    document.getElementById('memCount').textContent = '0 analyses';
+  } catch(e) { alert('Reset failed: ' + e.message); }
+}
+
+function toggleXAI(el) {
+  const txt = el.querySelector('.xai-text');
+  if (txt) txt.style.display = txt.style.display === 'block' ? 'none' : 'block';
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+refreshMemory();
+</script>
+</body>
+</html>
